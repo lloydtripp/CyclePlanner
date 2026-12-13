@@ -294,3 +294,13 @@ button.icon { padding: 4px 8px; }
 .zone-key .zone-text b { color: var(--text); font-weight: 600; font-size: 11px; }
 .zone-key .zone-text em { font-style: normal; font-size: 10px; color: var(--text-dim); }
 .zone-key .zone-text em { white-space: nowrap; }
+
+.block-tss {
+  font-size: 11px;
+  color: var(--text-dim);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}

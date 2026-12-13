@@ -146,6 +146,11 @@
     return { tss: tssSum, kj };
   }
 
+  // TSS for a single block (a repeat block counts all of its sets).
+  function blockTSS(b) {
+    return round(estimateTSS([b], state.ftp).tss, 1);
+  }
+
   // ---------- rendering ----------
 
   const timelineEl = document.getElementById("timeline");
@@ -270,6 +275,7 @@
           <span class="block-title">Interval</span>
           <label>Sets<input type="number" min="1" max="99" data-key="reps" class="dur" value="${b.reps}"></label>
           <span class="block-fields repeat-total">≈ ${fmtDur(repeatTotal(b))} total</span>
+          <span class="block-tss">TSS ${blockTSS(b)}</span>
           <div class="block-actions">
             <button class="small danger remove-btn">Remove</button>
           </div>
@@ -304,6 +310,7 @@
         <span class="block-handle">⠿</span>
         <span class="block-title">${titleMap[b.type]}</span>
         <span class="block-fields">${fields}</span>
+        <span class="block-tss">TSS ${blockTSS(b)}</span>
         <div class="block-actions"><button class="small danger remove-btn">✕</button></div>
       `;
       el.querySelector(".remove-btn").addEventListener("click", () => {
@@ -527,8 +534,12 @@
     renderSummary();
     renderGraph();
     for (const b of state.blocks) {
+      const card = timelineEl.querySelector(`[data-id="${b.id}"]`);
+      if (!card) continue;
+      const tss = card.querySelector(".block-tss");
+      if (tss) tss.textContent = `TSS ${blockTSS(b)}`;
       if (b.type !== "repeat") continue;
-      const span = timelineEl.querySelector(`[data-id="${b.id}"] .repeat-total`);
+      const span = card.querySelector(".repeat-total");
       if (span) span.textContent = `≈ ${fmtDur(repeatTotal(b))} total`;
     }
   }

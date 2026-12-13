@@ -44,3 +44,8 @@
   could only be appended to the end.
 - Verified in headless Chromium: unit pinning, FTP/weight rescaling, export/import
   round-trip for all three formats, and insertion-point drag & drop. No console errors.
+- Added a per-block **TSS badge** (`blockTSS()` reuses `estimateTSS()` on a one-block list,
+  so a repeat block reports all of its sets). Updated in `refresh()` alongside the repeat
+  total, so it tracks edits without re-rendering the timeline and losing input focus.
+  Verified the per-block values sum to the workout total, follow power/reps edits live,
+  and stay put when FTP changes (targets are %FTP-pinned, so only kJ moves).
