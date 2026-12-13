@@ -53,3 +53,9 @@
 - Interval badge now reads `TSS <per-set> /set · <total> total`, and Free Ride reads
   "TSS Not Defined" rather than 0 — it has no target, so its load isn't knowable up front
   (it still contributes 0 to the workout total, which is unchanged).
+- Drops only landed just below the last block. The grid stretches `.timeline-panel` to match
+  the (taller) palette column, and that extra height belonged to the panel, not to `#timeline`
+  — ~172px of the outlined area ignored drags. Gave `#timeline` `flex: 1` inside a flex-column
+  panel so the dropzone fills the outline, and moved the dragover/drop listeners from
+  `#timeline` to `.timeline-panel` so its padding counts too. The panel border now highlights
+  while a block is in flight. Script bumped to `app.js?v=3`.

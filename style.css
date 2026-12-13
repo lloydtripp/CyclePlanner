@@ -141,6 +141,8 @@ button.icon { padding: 4px 8px; }
   border-radius: 10px;
   padding: 14px;
   min-height: 200px;
+  display: flex;
+  flex-direction: column;
 }
 
 .timeline {
@@ -148,6 +150,7 @@ button.icon { padding: 4px 8px; }
   flex-direction: column;
   gap: 8px;
   min-height: 160px;
+  flex: 1 1 auto;
 }
 .timeline.empty::before {
   content: attr(data-empty-text);
@@ -319,3 +322,5 @@ button.icon { padding: 4px 8px; }
   align-items: center;
 }
 .btn:hover { border-color: var(--accent); }
+/* The whole panel is the dropzone, so highlight it while a block is in flight. */
+.timeline-panel.dragover { border-color: var(--accent); }

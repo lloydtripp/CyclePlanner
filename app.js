@@ -424,6 +424,7 @@
   function clearDropSlot() {
     dropSlot.remove();
     timelineEl.classList.remove("dragover");
+    document.querySelector(".timeline-panel").classList.remove("dragover");
   }
 
   // Cards the slot is measured against: everything except the one being dragged.
@@ -451,16 +452,19 @@
   const isBlockDrag = (e) =>
     e.dataTransfer.types.includes("text/x-block-type") || e.dataTransfer.types.includes("text/x-reorder");
 
-  timelineEl.addEventListener("dragover", (e) => {
+  const dropZone = document.querySelector(".timeline-panel");
+
+  dropZone.addEventListener("dragover", (e) => {
     if (!isBlockDrag(e)) return;
     e.preventDefault();
     timelineEl.classList.add("dragover");
+    dropZone.classList.add("dragover");
     positionDropSlot(e.clientY);
   });
-  timelineEl.addEventListener("dragleave", (e) => {
-    if (!timelineEl.contains(e.relatedTarget)) clearDropSlot();
+  dropZone.addEventListener("dragleave", (e) => {
+    if (!dropZone.contains(e.relatedTarget)) clearDropSlot();
   });
-  timelineEl.addEventListener("drop", (e) => {
+  dropZone.addEventListener("drop", (e) => {
     if (!isBlockDrag(e)) return;
     e.preventDefault();
     const destIdx = dropSlotIndex();
