@@ -49,3 +49,6 @@
   total, so it tracks edits without re-rendering the timeline and losing input focus.
   Verified the per-block values sum to the workout total, follow power/reps edits live,
   and stay put when FTP changes (targets are %FTP-pinned, so only kJ moves).
+- Interval badge now reads `TSS <per-set> /set · <total> total`, and Free Ride reads
+  "TSS Not Defined" rather than 0 — it has no target, so its load isn't knowable up front
+  (it still contributes 0 to the workout total, which is unchanged).
