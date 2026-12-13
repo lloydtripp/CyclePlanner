@@ -299,12 +299,8 @@ button.icon { padding: 4px 8px; }
 .zone-key .zone-text em { white-space: nowrap; }
 
 .block-tss {
-  font-size: 11px;
-  color: var(--text-dim);
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 2px 9px;
+  font-size: 12px;
+  color: var(--text);
   white-space: nowrap;
 }
 

@@ -59,3 +59,5 @@
   panel so the dropzone fills the outline, and moved the dragover/drop listeners from
   `#timeline` to `.timeline-panel` so its padding counts too. The panel border now highlights
   while a block is in flight. Script bumped to `app.js?v=3`.
+- TSS badge restyled to plain white text (no pill outline or background), 12px to match the
+  neighbouring field labels. Script bumped to `app.js?v=4`.
