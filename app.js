@@ -1111,8 +1111,9 @@
 
   const IMPORTERS = { fit: importFITFile, zwo: importZWOFile, mrc: importMRCFile, erg: importMRCFile };
 
+  // The control is a <label for="import-file">, so the picker opens without JS;
+  // this only handles the file once one is chosen.
   const importInput = document.getElementById("import-file");
-  document.getElementById("import-workout").addEventListener("click", () => importInput.click());
   importInput.addEventListener("change", async () => {
     const file = importInput.files[0];
     importInput.value = "";
