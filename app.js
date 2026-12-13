@@ -236,8 +236,35 @@
     const padL = 4, padR = 4, padT = 8, padB = 4;
     const plotW = w - padL - padR, plotH = h - padT - padB;
 
-    // FTP reference line
-    const ftpY = padT + plotH - (state.ftp / maxPower) * plotH;
+    // Zone boundaries, each dashed in its own zone's colour and labelled with the
+    // %FTP it starts at. Drawn before the bars so they read in the empty space.
+    const yOf = (watts) => padT + plotH - (watts / maxPower) * plotH;
+    ctx.font = "10px sans-serif";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    for (const z of ZONE_IDS) {
+      const pct = ZONE_RANGE[z][0];
+      if (pct <= 0) continue;
+      const watts = (pct / 100) * state.ftp;
+      if (watts > maxPower) continue;
+      const y = yOf(watts);
+      ctx.strokeStyle = zoneColor[z];
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = zoneColor[z];
+      ctx.textAlign = "right";
+      ctx.fillText(`Z${z} ${pct}%`, w - padR - 4, y - 3);
+    }
+    ctx.textAlign = "left";
+    ctx.setLineDash([]);
+
+    // FTP reference line. Its label stays on the left: FTP (100%) and the Z5
+    // boundary (106%) are close enough that both on the right would overlap.
+    const ftpY = yOf(state.ftp);
     ctx.strokeStyle = "#5a6472";
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
@@ -246,7 +273,6 @@
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = "#9aa4b2";
-    ctx.font = "10px sans-serif";
     ctx.fillText("FTP", padL + 4, ftpY - 3);
 
     let x = padL;

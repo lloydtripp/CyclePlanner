@@ -65,3 +65,9 @@
   but is laid out at 100% width, so the browser stretched everything drawn in it. `sizeCanvas()`
   now matches the backing store to the displayed size times `devicePixelRatio` and draws in CSS
   pixels; redraws on window resize. Script bumped to `app.js?v=5`.
+- Power graph now draws a dashed line at every zone boundary, each in its own zone colour at
+  50% alpha and labelled `Z4 91%` at the right edge; the FTP line keeps its grey dash and its
+  label stays on the left, since FTP (100%) and the Z5 boundary (106%) are too close for both
+  labels on the same side. Lines are drawn before the bars, so a block that spans the full
+  width hides them — acceptable for structured workouts, worth revisiting if it annoys.
+  Script bumped to `app.js?v=7`.
