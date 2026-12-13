@@ -206,9 +206,24 @@
     `;
   }
 
+  // The canvas is laid out at 100% width, so its backing store has to match its
+  // displayed size (times the device pixel ratio) or everything drawn in it —
+  // text above all — comes out stretched and soft.
+  function sizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth || canvas.width;
+    const h = canvas.clientHeight || canvas.height;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // draw in CSS pixels
+    return { w, h };
+  }
+
   function renderGraph() {
     const steps = expandSteps(state.blocks);
-    const w = canvas.width, h = canvas.height;
+    const { w, h } = sizeCanvas();
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "#232833";
     ctx.fillRect(0, 0, w, h);
@@ -556,6 +571,8 @@
   function repeatTotal(b) {
     return b.children.reduce((s, c) => s + c.duration, 0) * b.reps;
   }
+
+  window.addEventListener("resize", renderGraph);
 
   renderZoneKey();
   update();

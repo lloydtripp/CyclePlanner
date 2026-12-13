@@ -61,3 +61,7 @@
   while a block is in flight. Script bumped to `app.js?v=3`.
 - TSS badge restyled to plain white text (no pill outline or background), 12px to match the
   neighbouring field labels. Script bumped to `app.js?v=4`.
+- Fixed squished/soft text in the power graph: the canvas had a fixed 900x240 backing store
+  but is laid out at 100% width, so the browser stretched everything drawn in it. `sizeCanvas()`
+  now matches the backing store to the displayed size times `devicePixelRatio` and draws in CSS
+  pixels; redraws on window resize. Script bumped to `app.js?v=5`.
