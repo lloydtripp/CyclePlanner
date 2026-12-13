@@ -176,12 +176,9 @@
       const open = z === 7;
       const pctText = open ? `${lo}%+` : `${lo}–${hi}%`;
       const wattText = open ? `${w(lo)}W+` : `${w(lo)}–${w(hi)}W`;
-      const kgText = state.weight > 0
-        ? (open ? `${(w(lo) / state.weight).toFixed(1)}+` : `${(w(lo) / state.weight).toFixed(1)}–${(w(hi) / state.weight).toFixed(1)}`) + " W/kg"
-        : "";
       return `<li>
         <span class="swatch" style="background:${zoneColor[z]}"></span>
-        <span class="zone-text"><b>${zoneLabel[z]}</b><em>${pctText} · ${wattText}</em>${kgText ? `<em>${kgText}</em>` : ""}</span>
+        <span class="zone-text"><b>${zoneLabel[z]}</b><em>${pctText} · ${wattText}</em></span>
       </li>`;
     }).join("");
   }
@@ -507,7 +504,6 @@
   });
   document.getElementById("weight").addEventListener("input", (e) => {
     state.weight = Math.max(1, parseFloat(e.target.value) || state.weight);
-    renderZoneKey();
     update();
   });
 

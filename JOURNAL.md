@@ -30,7 +30,8 @@
 - Fixed `buildZWO()`: it read raw block fields as watts, which after the unit change
   exported a workout at ~0.4× intensity. Round-trip export→import now matches exactly
   (434 kJ / TSS 41 / 280W peak) for .mrc, .zwo and .fit.
-- Zone Key now lists each zone's %FTP, watt and W/kg range, recomputed as FTP/weight change.
+- Zone Key now lists each zone's %FTP and watt range, recomputed as FTP changes.
+  (W/kg was shown there too at first, then dropped as noise.)
   (A per-block zone meter was built and then dropped — the power graph already shows this.)
 - **Import generalized** from .fit only to `.fit`, `.zwo`, `.mrc`, `.erg` via one
   `IMPORTERS` map; importers return watt-valued blocks and `blocksToUnit()` converts.
