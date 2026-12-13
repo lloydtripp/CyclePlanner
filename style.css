@@ -160,11 +160,8 @@ button.icon { padding: 4px 8px; }
   color: var(--text-dim);
   font-size: 13px;
 }
-.timeline.dragover {
-  outline: 2px dashed var(--accent);
-  outline-offset: 4px;
-  border-radius: 10px;
-}
+.timeline.dragover { border-radius: 10px; }
+.timeline.dragover.empty::before { border-color: var(--accent); }
 
 .block-card {
   background: var(--panel-2);
@@ -178,9 +175,16 @@ button.icon { padding: 4px 8px; }
   gap: 10px;
   position: relative;
 }
-.block-card.drag-over-top { box-shadow: 0 -3px 0 0 var(--accent); }
-.block-card.drag-over-bottom { box-shadow: 0 3px 0 0 var(--accent); }
 .block-card.dragging { opacity: .35; }
+
+/* Live insertion slot: blocks below it bump down while a block is hovering. */
+.drop-slot {
+  height: 46px;
+  border: 2px dashed var(--accent);
+  border-radius: 8px;
+  background: rgba(76, 139, 245, .12);
+  flex: 0 0 auto;
+}
 
 .block-handle {
   cursor: grab;
@@ -283,3 +287,10 @@ button.icon { padding: 4px 8px; }
   .palette { position: static; grid-row: auto; }
   .graph-panel { grid-column: 1; }
 }
+
+.zone-key li { align-items: flex-start; gap: 7px; margin-bottom: 7px; }
+.zone-key .swatch { margin-top: 3px; }
+.zone-key .zone-text { display: flex; flex-direction: column; line-height: 1.35; }
+.zone-key .zone-text b { color: var(--text); font-weight: 600; font-size: 11px; }
+.zone-key .zone-text em { font-style: normal; font-size: 10px; color: var(--text-dim); }
+.zone-key .zone-text em { white-space: nowrap; }

@@ -15,3 +15,32 @@
 - User reports ELEMNT expects `.mrc` files in `USB storage\plans`. Added `.mrc` export (MINUTES PERCENT, two points per step; free ride written as 0%) and made it the primary export; updated footer instructions.
 - Open next steps: confirm `.mrc` loads on the device; `.fit` path/folder instructions removed from footer since the device uses `plans`.
 - Added `.fit` import (workout/workout_step messages) so prior workouts can be edited. Round-trip export→import→export is byte-identical for `.mrc`/`.zwo`. Third-party files: %FTP and watt targets, power zones (zone midpoint), big-endian and developer fields handled; non-power targets and non-time durations become Free Ride with a warning. Recorded-ride `.fit` files (no workout steps) are rejected.
+
+
+## 2026-12-13
+
+- Power targets are now **pinned to a unit** instead of baked to watts. `state.unit`
+  (`watts` | `pct` | `wkg`) is one setting for the whole workout, and block values are
+  stored in that unit; `toWatts()`/`fromWatts()` convert only at the edges (graph, TSS,
+  all three exporters). Change FTP and every %FTP block rescales; change the new rider
+  weight field and every W/kg block rescales. Switching units re-expresses every stored
+  value so the workout itself doesn't move.
+- Added **W/kg** as a target unit and a Weight (kg) field. W/kg stores at 2 dp, so a
+  value round-trips to within ~0.25W — visible only as a ±0.001 wobble in .zwo fractions.
+- Fixed `buildZWO()`: it read raw block fields as watts, which after the unit change
+  exported a workout at ~0.4× intensity. Round-trip export→import now matches exactly
+  (434 kJ / TSS 41 / 280W peak) for .mrc, .zwo and .fit.
+- Zone Key now lists each zone's %FTP, watt and W/kg range, recomputed as FTP/weight change.
+  (A per-block zone meter was built and then dropped — the power graph already shows this.)
+- **Import generalized** from .fit only to `.fit`, `.zwo`, `.mrc`, `.erg` via one
+  `IMPORTERS` map; importers return watt-valued blocks and `blocksToUnit()` converts.
+  ZWO maps Warmup/Cooldown/Ramp/SteadyState/FreeRide/IntervalsT (MaxEffort → Free Ride,
+  unknown tags skipped with a warning). MRC/ERG reads the point polyline: each pair with a
+  non-zero time gap is a step, equal endpoints steady / differing a ramp, 0% Free Ride;
+  it has no repeat structure, so intervals come back unrolled (warned).
+- **Drag & drop rewritten** around a single live `.drop-slot` element shared by palette
+  drops and reordering: hovering inserts a real dashed slot at the pointer position so the
+  blocks below physically bump down, and dropping inserts there. Previously a new block
+  could only be appended to the end.
+- Verified in headless Chromium: unit pinning, FTP/weight rescaling, export/import
+  round-trip for all three formats, and insertion-point drag & drop. No console errors.

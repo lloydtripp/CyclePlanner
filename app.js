@@ -1,17 +1,45 @@
 /* Cycling structured-workout builder.
    Data model: workout = ordered array of "blocks".
    Block types: warmup, cooldown, steady, ramp, freeride, repeat.
-   Power is always stored internally as absolute watts.
+   Power values on blocks are stored in the workout's chosen unit (state.unit),
+   not in watts, so %FTP and W/kg targets stay pinned: change FTP or rider weight
+   and every block rescales. toWatts()/fromWatts() convert at the edges.
    A "repeat" block holds an array of child blocks (steady/ramp only) + reps count. */
 
 (() => {
   "use strict";
 
+  const round = (n, d) => Math.round(n * 10 ** d) / 10 ** d;
+
   const state = {
     ftp: 250,
-    powerUnit: "watts", // 'watts' | 'pct'
+    weight: 75,
+    unit: "pct", // 'watts' | 'pct' | 'wkg' — the unit block power values are stored in
     blocks: [],
   };
+
+  const UNITS = {
+    watts: { suffix: "W", step: "1", decimals: 0 },
+    pct: { suffix: "%", step: "1", decimals: 1 },
+    wkg: { suffix: "W/kg", step: "0.05", decimals: 2 },
+  };
+
+  function toWatts(v, unit = state.unit) {
+    const n = Number(v) || 0;
+    if (unit === "pct") return (n / 100) * state.ftp;
+    if (unit === "wkg") return n * state.weight;
+    return n;
+  }
+
+  function fromWatts(w, unit = state.unit) {
+    const n = Number(w) || 0;
+    if (unit === "pct") return round(state.ftp > 0 ? (n / state.ftp) * 100 : 0, 1);
+    if (unit === "wkg") return round(state.weight > 0 ? n / state.weight : 0, 2);
+    return Math.round(n);
+  }
+
+  // A value in the current unit, given a %FTP intensity (used for block defaults).
+  const atPct = (pct) => fromWatts((pct / 100) * state.ftp);
 
   let uid = 1;
   const nextId = () => uid++;
@@ -20,13 +48,13 @@
     const base = { id: nextId(), type };
     switch (type) {
       case "warmup":
-        return { ...base, duration: 600, powerLow: 100, powerHigh: 180 };
+        return { ...base, duration: 600, powerLow: atPct(40), powerHigh: atPct(72) };
       case "cooldown":
-        return { ...base, duration: 480, powerLow: 150, powerHigh: 90 };
+        return { ...base, duration: 480, powerLow: atPct(60), powerHigh: atPct(36) };
       case "ramp":
-        return { ...base, duration: 300, powerLow: 150, powerHigh: 250 };
+        return { ...base, duration: 300, powerLow: atPct(60), powerHigh: atPct(100) };
       case "steady":
-        return { ...base, duration: 300, power: 200 };
+        return { ...base, duration: 300, power: atPct(80) };
       case "freeride":
         return { ...base, duration: 300 };
       case "repeat":
@@ -34,8 +62,8 @@
           ...base,
           reps: 4,
           children: [
-            { id: nextId(), type: "steady", duration: 180, power: 280, label: "Work" },
-            { id: nextId(), type: "steady", duration: 60, power: 130, label: "Rest" },
+            { id: nextId(), type: "steady", duration: 180, power: atPct(112), label: "Work" },
+            { id: nextId(), type: "steady", duration: 60, power: atPct(52), label: "Rest" },
           ],
         };
       default:
@@ -63,14 +91,14 @@
     return Number.isFinite(n) ? n : fallback;
   }
 
+  // Coggan zones as %FTP bounds [low, high). Z7 is open-ended; ZONE_TOP_PCT caps the key.
+  const ZONE_RANGE = { 1: [0, 55], 2: [55, 76], 3: [76, 91], 4: [91, 106], 5: [106, 121], 6: [121, 151], 7: [151, 180] };
+  const ZONE_IDS = [1, 2, 3, 4, 5, 6, 7];
+  const ZONE_MID_PCT = { 1: 45, 2: 65, 3: 83, 4: 98, 5: 113, 6: 135, 7: 160 };
+
   function zoneOf(pct) {
     // pct = power / ftp * 100
-    if (pct < 55) return 1;
-    if (pct < 76) return 2;
-    if (pct < 91) return 3;
-    if (pct < 106) return 4;
-    if (pct < 121) return 5;
-    if (pct < 151) return 6;
+    for (const z of ZONE_IDS) if (pct < ZONE_RANGE[z][1]) return z;
     return 7;
   }
   const zoneColor = { 1: "#7c8794", 2: "#4c8bf5", 3: "#34a853", 4: "#fbbc04", 5: "#f2830a", 6: "#e5484d", 7: "#b23dc0" };
@@ -92,10 +120,11 @@
     return out;
   }
 
+  // Steps are always in absolute watts — every consumer (graph, TSS, exports) uses these.
   function stepOf(b) {
-    if (b.type === "steady") return { duration: b.duration, low: b.power, high: b.power, kind: "steady" };
+    if (b.type === "steady") return { duration: b.duration, low: toWatts(b.power), high: toWatts(b.power), kind: "steady" };
     if (b.type === "ramp" || b.type === "warmup" || b.type === "cooldown")
-      return { duration: b.duration, low: b.powerLow, high: b.powerHigh, kind: b.type };
+      return { duration: b.duration, low: toWatts(b.powerLow), high: toWatts(b.powerHigh), kind: b.type };
     if (b.type === "freeride") return { duration: b.duration, low: 0, high: 0, kind: "freeride" };
     throw new Error("bad step " + b.type);
   }
@@ -127,14 +156,33 @@
   const ctx = canvas.getContext("2d");
 
   function renderZoneKey() {
-    zoneKeyEl.innerHTML = Object.keys(zoneLabel)
-      .map((z) => `<li><span class="swatch" style="background:${zoneColor[z]}"></span>${zoneLabel[z]}</li>`)
-      .join("");
+    zoneKeyEl.innerHTML = ZONE_IDS.map((z) => {
+      const [lo, hi] = ZONE_RANGE[z];
+      const w = (pct) => Math.round((pct / 100) * state.ftp);
+      const open = z === 7;
+      const pctText = open ? `${lo}%+` : `${lo}–${hi}%`;
+      const wattText = open ? `${w(lo)}W+` : `${w(lo)}–${w(hi)}W`;
+      const kgText = state.weight > 0
+        ? (open ? `${(w(lo) / state.weight).toFixed(1)}+` : `${(w(lo) / state.weight).toFixed(1)}–${(w(hi) / state.weight).toFixed(1)}`) + " W/kg"
+        : "";
+      return `<li>
+        <span class="swatch" style="background:${zoneColor[z]}"></span>
+        <span class="zone-text"><b>${zoneLabel[z]}</b><em>${pctText} · ${wattText}</em>${kgText ? `<em>${kgText}</em>` : ""}</span>
+      </li>`;
+    }).join("");
   }
 
-  function powerDisplay(watts) {
-    if (state.powerUnit === "pct") return Math.round((watts / state.ftp) * 100) + "%";
+  const pctOfFtp = (watts) => (state.ftp > 0 ? (watts / state.ftp) * 100 : 0);
+
+  function fmtPower(watts, unit = state.unit) {
+    if (unit === "pct") return Math.round(pctOfFtp(watts)) + "%";
+    if (unit === "wkg") return (state.weight > 0 ? watts / state.weight : 0).toFixed(2) + " W/kg";
     return Math.round(watts) + "W";
+  }
+
+  // The same wattage spelled in the units the user is NOT currently editing in.
+  function altPower(watts) {
+    return ["watts", "pct", "wkg"].filter((u) => u !== state.unit).map((u) => fmtPower(watts, u)).join(" · ");
   }
 
   function renderSummary() {
@@ -191,7 +239,9 @@
       ctx.fill();
       x += segW;
     }
-    graphLegendEl.textContent = `Peak ${Math.round(Math.max(...steps.map((s) => Math.max(s.low, s.high))))}W · dashed line = FTP (${state.ftp}W)`;
+    const peak = Math.max(...steps.map((s) => Math.max(s.low, s.high)));
+    graphLegendEl.textContent =
+      `Peak ${fmtPower(peak)} (${altPower(peak)}) · dashed line = FTP (${state.ftp}W)`;
   }
 
   function renderTimeline() {
@@ -200,12 +250,10 @@
     for (const b of state.blocks) timelineEl.appendChild(renderBlock(b));
   }
 
-  function powerInputHTML(label, valueWatts, key) {
-    if (state.powerUnit === "pct") {
-      const pct = Math.round((valueWatts / state.ftp) * 100);
-      return `<label>${label}<input type="number" data-key="${key}" data-mode="pct" value="${pct}">%</label>`;
-    }
-    return `<label>${label}<input type="number" data-key="${key}" data-mode="watts" value="${Math.round(valueWatts)}">W</label>`;
+  // value is already in state.unit — no conversion here, the stored number is the target.
+  function powerInputHTML(label, value, key) {
+    const u = UNITS[state.unit];
+    return `<label>${label}<input type="number" step="${u.step}" data-key="${key}" value="${value}">${u.suffix}</label>`;
   }
 
   function renderBlock(b, opts = {}) {
@@ -232,7 +280,7 @@
       const childWrap = el.querySelector(".repeat-children");
       b.children.forEach((c, idx) => childWrap.appendChild(renderChild(b, c, idx)));
       el.querySelector(".add-child-btn").addEventListener("click", () => {
-        b.children.push({ id: nextId(), type: "steady", duration: 60, power: 200, label: "Step" });
+        b.children.push({ id: nextId(), type: "steady", duration: 60, power: atPct(80), label: "Step" });
         update();
       });
       el.querySelector(".remove-btn").addEventListener("click", () => {
@@ -285,14 +333,11 @@
     const powerFieldsEl = row.querySelector(".power-fields");
     function paintPowerFields() {
       powerFieldsEl.innerHTML = c.type === "steady"
-        ? powerInputHTML("Power", c.power ?? 200, "power")
-        : powerInputHTML("From", c.powerLow ?? 150, "powerLow") + powerInputHTML("To", c.powerHigh ?? 250, "powerHigh");
+        ? powerInputHTML("Power", c.power ?? atPct(80), "power")
+        : powerInputHTML("From", c.powerLow ?? atPct(60), "powerLow") + powerInputHTML("To", c.powerHigh ?? atPct(100), "powerHigh");
       powerFieldsEl.querySelectorAll("input").forEach((inp) => {
         inp.addEventListener("input", () => {
-          const key = inp.dataset.key;
-          const mode = inp.dataset.mode;
-          const val = parseFloat(inp.value) || 0;
-          c[key] = mode === "pct" ? Math.round((val / 100) * state.ftp) : Math.round(val);
+          c[inp.dataset.key] = parseFloat(inp.value) || 0;
           refresh();
         });
       });
@@ -302,10 +347,11 @@
     row.querySelector('[data-key="type"]').addEventListener("change", (e) => {
       const t = e.target.value;
       if (t === "steady" && c.type !== "steady") {
-        c.power = Math.round(((c.powerLow ?? 150) + (c.powerHigh ?? 250)) / 2);
+        c.power = fromWatts((toWatts(c.powerLow ?? atPct(60)) + toWatts(c.powerHigh ?? atPct(100))) / 2);
         delete c.powerLow; delete c.powerHigh;
       } else if (t === "ramp" && c.type !== "ramp") {
-        c.powerLow = c.power ?? 150; c.powerHigh = (c.power ?? 250) + 50;
+        c.powerLow = c.power ?? atPct(60);
+        c.powerHigh = fromWatts(toWatts(c.power ?? atPct(60)) + 50);
         delete c.power;
       }
       c.type = t;
@@ -331,9 +377,7 @@
         if (key === "duration") {
           b.duration = parseDur(inp.value, b.duration);
         } else {
-          const mode = inp.dataset.mode;
-          const val = parseFloat(inp.value) || 0;
-          b[key] = mode === "pct" ? Math.round((val / 100) * state.ftp) : Math.round(val);
+          b[key] = parseFloat(inp.value) || 0;
         }
         refresh();
       });
@@ -351,73 +395,120 @@
       e.dataTransfer.effectAllowed = "copy";
       card.classList.add("dragging");
     });
-    card.addEventListener("dragend", () => card.classList.remove("dragging"));
+    card.addEventListener("dragend", () => {
+      card.classList.remove("dragging");
+      clearDropSlot();
+    });
   });
+
+  // A single live drop slot handles both cases: a new block dragged in from the
+  // palette and an existing block being reordered. The slot is a real element in
+  // the timeline, so the blocks below it physically bump down as you hover.
+
+  const dropSlot = document.createElement("div");
+  dropSlot.className = "drop-slot";
+
+  function clearDropSlot() {
+    dropSlot.remove();
+    timelineEl.classList.remove("dragover");
+  }
+
+  // Cards the slot is measured against: everything except the one being dragged.
+  function slotCards() {
+    return [...timelineEl.querySelectorAll(":scope > .block-card")].filter((c) => !c.classList.contains("dragging"));
+  }
+
+  function positionDropSlot(clientY) {
+    const before = slotCards().find((c) => {
+      const r = c.getBoundingClientRect();
+      return clientY < r.top + r.height / 2;
+    });
+    if (before) timelineEl.insertBefore(dropSlot, before);
+    else timelineEl.appendChild(dropSlot);
+  }
+
+  // Where the slot sits, as an index into state.blocks with the dragged block removed.
+  function dropSlotIndex() {
+    const kids = [...timelineEl.children];
+    const at = kids.indexOf(dropSlot);
+    if (at === -1) return slotCards().length;
+    return kids.slice(0, at).filter((el) => el.classList.contains("block-card") && !el.classList.contains("dragging")).length;
+  }
+
+  const isBlockDrag = (e) =>
+    e.dataTransfer.types.includes("text/x-block-type") || e.dataTransfer.types.includes("text/x-reorder");
 
   timelineEl.addEventListener("dragover", (e) => {
+    if (!isBlockDrag(e)) return;
     e.preventDefault();
     timelineEl.classList.add("dragover");
+    positionDropSlot(e.clientY);
   });
-  timelineEl.addEventListener("dragleave", () => timelineEl.classList.remove("dragover"));
+  timelineEl.addEventListener("dragleave", (e) => {
+    if (!timelineEl.contains(e.relatedTarget)) clearDropSlot();
+  });
   timelineEl.addEventListener("drop", (e) => {
+    if (!isBlockDrag(e)) return;
     e.preventDefault();
-    timelineEl.classList.remove("dragover");
+    const destIdx = dropSlotIndex();
+    clearDropSlot();
     const type = e.dataTransfer.getData("text/x-block-type");
+    const reorderId = e.dataTransfer.getData("text/x-reorder");
     if (type) {
-      state.blocks.push(newBlock(type));
-      update();
-    }
-  });
-
-  let dragSourceId = null;
-  function wireBlockDrag(el, b) {
-    el.addEventListener("dragstart", (e) => {
-      dragSourceId = b.id;
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/x-reorder", String(b.id));
-      el.classList.add("dragging");
-    });
-    el.addEventListener("dragend", () => el.classList.remove("dragging"));
-    el.addEventListener("dragover", (e) => {
-      if (!e.dataTransfer.types.includes("text/x-reorder")) return; // let block-type drops bubble to timeline
-      e.preventDefault();
-      e.stopPropagation();
-      const rect = el.getBoundingClientRect();
-      const before = e.clientY - rect.top < rect.height / 2;
-      el.classList.toggle("drag-over-top", before);
-      el.classList.toggle("drag-over-bottom", !before);
-    });
-    el.addEventListener("dragleave", () => {
-      el.classList.remove("drag-over-top", "drag-over-bottom");
-    });
-    el.addEventListener("drop", (e) => {
-      const reorderId = e.dataTransfer.getData("text/x-reorder");
-      if (!reorderId) return; // block-type drop; let it bubble
-      e.preventDefault();
-      e.stopPropagation();
-      el.classList.remove("drag-over-top", "drag-over-bottom");
-      const srcId = parseInt(reorderId, 10);
-      if (srcId === b.id) return;
-      const rect = el.getBoundingClientRect();
-      const before = e.clientY - rect.top < rect.height / 2;
-      const srcIdx = state.blocks.findIndex((x) => x.id === srcId);
+      state.blocks.splice(destIdx, 0, newBlock(type));
+    } else if (reorderId) {
+      const srcIdx = state.blocks.findIndex((x) => x.id === parseInt(reorderId, 10));
       if (srcIdx === -1) return;
       const [moved] = state.blocks.splice(srcIdx, 1);
-      let destIdx = state.blocks.findIndex((x) => x.id === b.id);
-      if (!before) destIdx += 1;
       state.blocks.splice(destIdx, 0, moved);
-      update();
+    } else {
+      return;
+    }
+    update();
+  });
+
+  function wireBlockDrag(el, b) {
+    el.addEventListener("dragstart", (e) => {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/x-reorder", String(b.id));
+      // Marked on the next frame so the drag image is captured without the faded style.
+      requestAnimationFrame(() => el.classList.add("dragging"));
+    });
+    el.addEventListener("dragend", () => {
+      el.classList.remove("dragging");
+      clearDropSlot();
     });
   }
 
   // ---------- top bar wiring ----------
 
+  // FTP and weight are rescaling knobs: %FTP and W/kg blocks keep their stored number
+  // and simply mean different watts, so there is nothing to convert here.
   document.getElementById("ftp").addEventListener("input", (e) => {
     state.ftp = Math.max(1, parseInt(e.target.value, 10) || state.ftp);
+    renderZoneKey();
     update();
   });
+  document.getElementById("weight").addEventListener("input", (e) => {
+    state.weight = Math.max(1, parseFloat(e.target.value) || state.weight);
+    renderZoneKey();
+    update();
+  });
+
+  // Switching units re-expresses every stored value so the workout itself is unchanged.
   document.getElementById("power-unit").addEventListener("change", (e) => {
-    state.powerUnit = e.target.value;
+    const next = e.target.value;
+    if (next === state.unit) return;
+    const conv = (v) => fromWatts(toWatts(v, state.unit), next);
+    for (const b of state.blocks) {
+      const targets = b.type === "repeat" ? b.children : [b];
+      for (const t of targets) {
+        if (t.power != null) t.power = conv(t.power);
+        if (t.powerLow != null) t.powerLow = conv(t.powerLow);
+        if (t.powerHigh != null) t.powerHigh = conv(t.powerHigh);
+      }
+    }
+    state.unit = next;
     update();
   });
   document.getElementById("clear-all").addEventListener("click", () => {
@@ -458,7 +549,7 @@
   function buildZWO() {
     const name = document.getElementById("wkt-name").value || "Workout";
     const ftp = state.ftp;
-    const frac = (w) => (w / ftp).toFixed(3);
+    const frac = (v) => (toWatts(v) / ftp).toFixed(3);
     const lines = [];
     for (const b of state.blocks) {
       if (b.type === "warmup") lines.push(`<Warmup Duration="${b.duration}" PowerLow="${frac(b.powerLow)}" PowerHigh="${frac(b.powerHigh)}"/>`);
@@ -814,8 +905,6 @@
     return null;
   }
 
-  const ZONE_MID_PCT = { 1: 45, 2: 65, 3: 83, 4: 98, 5: 113, 6: 135, 7: 160 };
-
   function fitPowerToWatts(v) {
     return v >= 1000 ? v - 1000 : Math.round((v / 100) * state.ftp);
   }
@@ -882,24 +971,145 @@
     return { id: nextId(), type: "ramp", duration: b.duration, powerLow: b.powerLow, powerHigh: b.powerHigh, label };
   }
 
-  const fitInput = document.getElementById("import-fit-file");
-  document.getElementById("import-fit").addEventListener("click", () => fitInput.click());
-  fitInput.addEventListener("change", async () => {
-    const file = fitInput.files[0];
-    fitInput.value = "";
+  async function importFITFile(file) {
+    const msgs = parseFIT(await file.arrayBuffer());
+    const steps = msgs.filter((m) => m.global === 27).sort((a, b) => (a[254] ?? 0) - (b[254] ?? 0));
+    if (!steps.length) throw new Error("No workout steps found. Only structured workout .fit files can be imported, not recorded rides.");
+    const fileId = msgs.find((m) => m.global === 0);
+    // Matches the file_id written by buildFIT(): manufacturer = development, serial 1.
+    const ownFile = !!fileId && fileId[1] === 255 && fileId[3] === 1;
+    const { blocks, warnings } = fitStepsToBlocks(steps, ownFile);
+    const wkt = msgs.find((m) => m.global === 26);
+    return { blocks, warnings, name: (wkt && wkt[8]) || "" };
+  }
+
+  // ---------- ZWO import ----------
+  // Zwift workout XML. Power attributes are fractions of FTP (1.0 = FTP).
+
+  function attr(el, name) {
+    for (const a of el.attributes) if (a.name.toLowerCase() === name.toLowerCase()) return a.value;
+    return null;
+  }
+
+  async function importZWOFile(file) {
+    const doc = new DOMParser().parseFromString(await file.text(), "application/xml");
+    if (doc.querySelector("parsererror")) throw new Error("Not valid XML.");
+    const wk = doc.querySelector("workout");
+    if (!wk) throw new Error("No <workout> section found — is this a Zwift .zwo file?");
+    const warnings = new Set();
+    const blocks = [];
+    const W = (v, fallback) => {
+      const f = parseFloat(v);
+      return Math.round((Number.isFinite(f) ? f : fallback) * state.ftp);
+    };
+    const dur = (el, name = "Duration") => Math.max(1, Math.round(parseFloat(attr(el, name)) || 0));
+
+    for (const el of wk.children) {
+      const tag = el.tagName.toLowerCase();
+      const low = attr(el, "PowerLow") ?? attr(el, "Power");
+      const high = attr(el, "PowerHigh") ?? attr(el, "Power");
+      if (tag === "warmup" || tag === "cooldown" || tag === "ramp") {
+        blocks.push({ id: nextId(), type: tag, duration: dur(el), powerLow: W(low, 0.5), powerHigh: W(high, 0.75) });
+      } else if (tag === "steadystate") {
+        blocks.push({ id: nextId(), type: "steady", duration: dur(el), power: W(attr(el, "Power"), 0.6) });
+      } else if (tag === "freeride") {
+        blocks.push({ id: nextId(), type: "freeride", duration: dur(el) });
+      } else if (tag === "maxeffort") {
+        warnings.add("<MaxEffort> blocks were imported as Free Ride.");
+        blocks.push({ id: nextId(), type: "freeride", duration: dur(el) });
+      } else if (tag === "intervalst") {
+        const reps = Math.max(1, parseInt(attr(el, "Repeat"), 10) || 1);
+        blocks.push({
+          id: nextId(), type: "repeat", reps,
+          children: [
+            { id: nextId(), type: "steady", duration: dur(el, "OnDuration"), power: W(attr(el, "OnPower"), 1), label: "Work" },
+            { id: nextId(), type: "steady", duration: dur(el, "OffDuration"), power: W(attr(el, "OffPower"), 0.5), label: "Rest" },
+          ],
+        });
+      } else if (tag !== "textevent") {
+        warnings.add(`Unsupported <${el.tagName}> blocks were skipped.`);
+      }
+    }
+    if (!blocks.length) throw new Error("No usable workout blocks found.");
+    const nameEl = doc.querySelector("workout_file > name");
+    return { blocks, warnings: [...warnings], name: (nameEl && nameEl.textContent.trim()) || "" };
+  }
+
+  // ---------- MRC / ERG import ----------
+  // Text courses: a header declaring MINUTES PERCENT (or WATTS) and a polyline of
+  // time/intensity points. Each pair of points with a non-zero time gap is one step;
+  // equal endpoints are steady, differing endpoints a ramp, and 0% is Free Ride.
+
+  async function importMRCFile(file) {
+    const text = await file.text();
+    const lines = text.split(/\r?\n/);
+    let inData = false, watts = false, name = "";
+    const pts = [];
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) continue;
+      const upper = line.toUpperCase();
+      if (upper.startsWith("[COURSE DATA]")) { inData = true; continue; }
+      if (upper.startsWith("[END COURSE DATA]")) { inData = false; continue; }
+      if (!inData) {
+        if (/^MINUTES\s+WATTS/i.test(line)) watts = true;
+        const m = line.match(/^(?:DESCRIPTION|FILE NAME)\s*=\s*(.+)$/i);
+        if (m && !name) name = m[1].trim();
+        continue;
+      }
+      const m = line.match(/^(-?[\d.]+)\s+(-?[\d.]+)/);
+      if (m) pts.push({ t: parseFloat(m[1]) * 60, v: parseFloat(m[2]) });
+    }
+    if (pts.length < 2) throw new Error("No course data found — is this an .mrc/.erg course file?");
+
+    const toW = (v) => (watts ? Math.round(v) : Math.round((v / 100) * state.ftp));
+    const blocks = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const duration = Math.round(pts[i + 1].t - pts[i].t);
+      if (duration <= 0) continue; // instantaneous step change between segments
+      const lo = toW(pts[i].v), hi = toW(pts[i + 1].v);
+      if (lo === 0 && hi === 0) blocks.push({ id: nextId(), type: "freeride", duration });
+      else if (lo === hi) blocks.push({ id: nextId(), type: "steady", duration, power: lo });
+      else blocks.push({ id: nextId(), type: "ramp", duration, powerLow: lo, powerHigh: hi });
+    }
+    if (!blocks.length) throw new Error("Course data has no steps with a duration.");
+    const warnings = [];
+    if (!watts) warnings.push(`Percentages were read against the FTP set here (${state.ftp}W).`);
+    warnings.push("MRC/ERG courses are a flat power curve, so repeats were imported as individual blocks.");
+    return { blocks, warnings, name };
+  }
+
+  // ---------- import entry point ----------
+  // Importers return blocks in absolute watts; convert them into the workout's unit.
+
+  function blocksToUnit(blocks) {
+    for (const b of blocks) {
+      for (const t of b.type === "repeat" ? b.children : [b]) {
+        if (t.power != null) t.power = fromWatts(t.power);
+        if (t.powerLow != null) t.powerLow = fromWatts(t.powerLow);
+        if (t.powerHigh != null) t.powerHigh = fromWatts(t.powerHigh);
+      }
+    }
+    return blocks;
+  }
+
+  const IMPORTERS = { fit: importFITFile, zwo: importZWOFile, mrc: importMRCFile, erg: importMRCFile };
+
+  const importInput = document.getElementById("import-file");
+  document.getElementById("import-workout").addEventListener("click", () => importInput.click());
+  importInput.addEventListener("change", async () => {
+    const file = importInput.files[0];
+    importInput.value = "";
     if (!file) return;
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
     try {
-      const msgs = parseFIT(await file.arrayBuffer());
-      const steps = msgs.filter((m) => m.global === 27).sort((a, b) => (a[254] ?? 0) - (b[254] ?? 0));
-      if (!steps.length) throw new Error("No workout steps found. Only structured workout .fit files can be imported, not recorded rides.");
+      const importer = IMPORTERS[ext];
+      if (!importer) throw new Error(`Unsupported file type ".${ext}". Use .fit, .zwo, .mrc or .erg.`);
+      const { blocks, warnings, name } = await importer(file);
       if (state.blocks.length && !confirm("Replace the current workout with the imported one?")) return;
-      const fileId = msgs.find((m) => m.global === 0);
-      // Matches the file_id written by buildFIT(): manufacturer = development, serial 1.
-      const ownFile = !!fileId && fileId[1] === 255 && fileId[3] === 1;
-      const { blocks, warnings } = fitStepsToBlocks(steps, ownFile);
-      state.blocks = blocks;
-      const wkt = msgs.find((m) => m.global === 26);
-      document.getElementById("wkt-name").value = (wkt && wkt[8]) || file.name.replace(/\.fit$/i, "");
+      state.blocks = blocksToUnit(blocks);
+      document.getElementById("wkt-name").value =
+        (name || file.name.replace(/\.[^.]+$/, "")).slice(0, 15);
       update();
       if (warnings.length) alert("Imported with changes:\n- " + warnings.join("\n- "));
     } catch (err) {
