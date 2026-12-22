@@ -71,3 +71,14 @@
   labels on the same side. Lines are drawn before the bars, so a block that spans the full
   width hides them — acceptable for structured workouts, worth revisiting if it annoys.
   Script bumped to `app.js?v=7`.
+
+
+## 2026-12-22
+
+- Added `README.md`: what the app does, the live link, the import/export matrix, local
+  serving, and the `?v=` cache-busting step for `app.js`.
+- **User confirmed the exported files work on a real Wahoo ELEMNT.** This closes the open
+  item carried since 2026-08-06 ("test exported `.fit` on actual hardware") and 2026-09-30
+  ("confirm `.mrc` loads on the device"). README caveat updated from "not tested on real
+  hardware" to confirmed. `.zwo` is a Zwift/TrainerRoad format and was not part of that
+  device test.

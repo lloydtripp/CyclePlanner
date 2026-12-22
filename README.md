@@ -33,8 +33,8 @@ To get a workout onto a Wahoo ELEMNT: export `.mrc`, copy it over USB into
 `USB storage\plans` (create the folder if it isn't there), then sync planned workouts
 on the device.
 
-> The export formats have been round-trip tested against this app, but **not** on real
-> ELEMNT hardware.
+> Confirmed working on a real Wahoo ELEMNT. Every format is also round-trip tested
+> against this app (export, re-import, identical workout).
 
 ## Running locally
 
