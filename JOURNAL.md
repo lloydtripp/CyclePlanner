@@ -105,3 +105,4 @@
   opens with a 10 min Warm Up block and ends with a Cool Down.
 - Test workouts are listed last in the library, whatever the sort order.
 - Each FTP test now comes in two versions, alone and with a warm-up (four test entries).
+- Added 40 and 60 min Recovery Waves (alternating 40% and 50% FTP, all Zone 1); our own design.

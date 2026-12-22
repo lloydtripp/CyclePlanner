@@ -77,6 +77,18 @@ window.WORKOUT_LIBRARY = [
         { type: "steady", duration: 60, power: 50, label: "Easy" }] },
       { type: "steady", duration: 480, power: 50 }] },
 
+  // This app's own: easy spinning that alternates two powers, both inside Zone 1 (< 55% FTP).
+  ...[{ minutes: 40, sets: 5 }, { minutes: 60, sets: 6 }].map(({ minutes, sets }) => {
+    const half = minutes / sets / 2; // minutes at each power
+    return {
+      name: `${minutes} min Recovery Waves`, category: "Endurance – Recovery",
+      description: `${sets} x (${half} min @ 40%, ${half} min @ 50% FTP)`,
+      blocks: [{ type: "repeat", reps: sets, children: [
+        { type: "steady", duration: half * 60, power: 40, label: "Low" },
+        { type: "steady", duration: half * 60, power: 50, label: "High" }] }],
+    };
+  }),
+
   // From https://cyclingintervals.com/ (retrieved 2026-12-22).
   {"name":"Aerobic Base Ride","category":"Endurance – Zone 2","description":"70 min @ Zone 2","blocks":[{"type":"warmup","duration":600,"powerLow":40,"powerHigh":60},{"type":"steady","duration":4200,"power":65},{"type":"cooldown","duration":600,"powerLow":60,"powerHigh":40}]},
   {"name":"Recovery Spin","category":"Endurance – Recovery","description":"40 min @ Zone 1","blocks":[{"type":"steady","duration":2400,"power":50}]},
