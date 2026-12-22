@@ -16,11 +16,29 @@ function rampTestBlocks(ftp) {
     if (power >= TOP) break;
   }
   return [
-    { type: "warmup", duration: 600, powerLow: pct(40), powerHigh: pct(60) },
     ...steps,
     { type: "cooldown", duration: 300, powerLow: pct(50), powerHigh: pct(40) },
   ];
 }
+
+const RAMP_TEXT = "100 W, +20 W every minute until you can't continue. New FTP = 75% of your best 1-minute power.";
+
+// The hour's average power is FTP by definition. Warm-up after Allen & Coggan's FTP
+// test (20 min easy, 3 x 1 min fast pedalling), without its 5 min all-out effort,
+// which belongs to the 20-minute test. Warm-up powers are this app's choice.
+// https://pmc.ncbi.nlm.nih.gov/articles/PMC8628883
+const HOUR_TEXT = "New FTP = your average power for the hour. Ride it with ERG mode off; the 100% line is only a pacing guide.";
+const HOUR_WARMUP = [
+  { type: "warmup", duration: 1200, powerLow: 45, powerHigh: 65 },
+  { type: "repeat", reps: 3, children: [
+    { type: "steady", duration: 60, power: 75, label: "100+ rpm" },
+    { type: "steady", duration: 60, power: 50, label: "Easy" }] },
+  { type: "steady", duration: 240, power: 50 },
+];
+const HOUR_TEST = [
+  { type: "steady", duration: 3600, power: 100 },
+  { type: "cooldown", duration: 600, powerLow: 55, powerHigh: 40 },
+];
 
 window.WORKOUT_LIBRARY = [
   // Warm-ups follow published routines; ranges use their midpoint. "Easy" is 50% FTP
@@ -107,22 +125,15 @@ window.WORKOUT_LIBRARY = [
   {"name":"Maximal Minute Repeats","category":"Anaerobic Capacity – 1-min Efforts","description":"4 x 1 min max efforts","blocks":[{"type":"warmup","duration":900,"powerLow":40,"powerHigh":60},{"type":"repeat","reps":3,"children":[{"type":"steady","duration":60,"power":150,"label":"Work"},{"type":"steady","duration":1200,"power":50,"label":"Rest"}]},{"type":"steady","duration":60,"power":150},{"type":"cooldown","duration":600,"powerLow":60,"powerHigh":40}]},
   {"name":"Crit Repeatability 30/30s","category":"Anaerobic Capacity – Repeats","description":"3 x 5 min seated 30/30 max efforts","blocks":[{"type":"steady","duration":480,"power":50},{"type":"ramp","duration":300,"powerLow":65,"powerHigh":85},{"type":"steady","duration":300,"power":50},{"type":"steady","duration":30,"power":200},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":165},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":140},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":300,"power":50},{"type":"steady","duration":30,"power":200},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":165},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":140},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":300,"power":50},{"type":"steady","duration":30,"power":200},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":165},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":140},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":30,"power":50},{"type":"cooldown","duration":600,"powerLow":60,"powerHigh":40}]},
 
-  // Tests stay last.
+  // Tests stay last. Each comes as the test alone and with a warm-up in front.
   { name: "Ramp Test", category: "Test", unit: "watts", openEnded: true, blocks: rampTestBlocks,
-    description: "100 W, +20 W every minute until you can't continue. New FTP = 75% of your best 1-minute power." },
-
-  // The hour's average power is FTP by definition. Warm-up after Allen & Coggan's FTP
-  // test (20 min easy, 3 x 1 min fast pedalling), without its 5 min all-out effort,
-  // which belongs to the 20-minute test. Warm-up powers are this app's choice.
-  // https://pmc.ncbi.nlm.nih.gov/articles/PMC8628883
-  { name: "1-Hour FTP Test", category: "Test",
-    description: "60 min all-out after a 30 min warm-up. New FTP = your average power for the hour. Ride it with ERG mode off; the 100% line is only a pacing guide.",
-    blocks: [
-      { type: "warmup", duration: 1200, powerLow: 45, powerHigh: 65 },
-      { type: "repeat", reps: 3, children: [
-        { type: "steady", duration: 60, power: 75, label: "100+ rpm" },
-        { type: "steady", duration: 60, power: 50, label: "Easy" }] },
-      { type: "steady", duration: 240, power: 50 },
-      { type: "steady", duration: 3600, power: 100 },
-      { type: "cooldown", duration: 600, powerLow: 55, powerHigh: 40 }] },
+    description: RAMP_TEXT },
+  { name: "Ramp Test with Warm-Up", category: "Test", unit: "watts", openEnded: true,
+    blocks: (ftp) => [
+      { type: "warmup", duration: 600, powerLow: Math.round(ftp * 0.4), powerHigh: Math.round(ftp * 0.6) },
+      ...rampTestBlocks(ftp)],
+    description: `10 min warm-up, then: ${RAMP_TEXT}` },
+  { name: "1-Hour FTP Test", category: "Test", blocks: HOUR_TEST, description: `60 min all-out. ${HOUR_TEXT}` },
+  { name: "1-Hour FTP Test with Warm-Up", category: "Test", blocks: [...HOUR_WARMUP, ...HOUR_TEST],
+    description: `30 min warm-up, then 60 min all-out. ${HOUR_TEXT}` },
 ];
