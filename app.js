@@ -80,10 +80,10 @@
     return `${m}:${String(s).padStart(2, "0")}`;
   }
 
-  // Hours and minutes with units, e.g. 2h:30m, rounded to the nearest minute.
+  // Hours and minutes with units, e.g. 2h30m, rounded to the nearest minute.
   function fmtHM(sec) {
     const min = Math.round(sec / 60);
-    return `${Math.floor(min / 60)}h:${min % 60}m`;
+    return `${Math.floor(min / 60)}h${min % 60}m`;
   }
 
   function parseDur(str, fallback) {
