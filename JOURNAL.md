@@ -108,3 +108,4 @@
 - Added 40 and 60 min Recovery Waves (alternating 40% and 50% FTP, all Zone 1); our own design.
 - Library cards show total time as hh:mm, rounded to the minute. The builder keeps mm:ss.
 - Header total now uses hh:mm too, matching the library. Block times stay mm:ss.
+- Total times (header and library) now carry units, e.g. `2h:30m` and `0h:40m`.
