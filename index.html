@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Cycling Workout Builder — Wahoo ELEMNT</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="topbar">
@@ -29,6 +29,7 @@
   </div>
   <div class="topbar-summary" id="summary"></div>
   <div class="topbar-actions">
+    <button id="open-library">Workout library</button>
     <label class="btn" for="import-file">Import workout</label>
     <input type="file" id="import-file" accept=".fit,.zwo,.mrc,.erg" hidden>
     <button id="export-zwo">Export .zwo</button>
@@ -95,6 +96,25 @@
      Export <strong>.zwo</strong> to import into Zwift, TrainerRoad, or other platforms that accept the Zwift workout format.</p>
 </footer>
 
-<script src="app.js?v=7"></script>
+<dialog id="library" class="library" aria-labelledby="library-title">
+  <div class="library-inner">
+    <div class="library-head">
+      <h2 id="library-title">Workout library</h2>
+      <input id="library-search" type="search" placeholder="Search" aria-label="Search workouts">
+      <select id="library-category" aria-label="Category"><option value="">All categories</option></select>
+      <select id="library-sort" aria-label="Sort by">
+        <option value="name">Name</option>
+        <option value="duration">Duration</option>
+        <option value="tss">TSS</option>
+      </select>
+      <button id="close-library" class="small">Close</button>
+    </div>
+    <div id="library-list" class="library-list"></div>
+    <p class="library-credit">Workouts from <a href="https://cyclingintervals.com/" target="_blank" rel="noopener noreferrer">cyclingintervals.com</a>. TSS is estimated by this app.</p>
+  </div>
+</dialog>
+
+<script src="workouts.js?v=1"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

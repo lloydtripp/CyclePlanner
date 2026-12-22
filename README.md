@@ -5,7 +5,7 @@ Wahoo ELEMNT, Zwift, TrainerRoad or anything else that reads a common workout fo
 
 **Live: https://lloydtripp.github.io/CyclePlanner/**
 
-No build step, no server, no dependencies — three static files.
+No build step, no server, no dependencies — a handful of static files.
 
 ## What it does
 
@@ -15,6 +15,9 @@ No build step, no server, no dependencies — three static files.
 - **Targets stay pinned to their unit.** Pick **% FTP**, **Watts** or **W/kg** under
   *Set power in*; values are stored in that unit, so changing your FTP or body weight
   rescales the whole ride instead of leaving it frozen at the watts it first worked out to.
+- **Workout library.** Browse 46 ready-made workouts with a power preview, duration and
+  TSS; click one to load it as an editable workout. Workouts are from
+  [cyclingintervals.com](https://cyclingintervals.com/).
 - **Live feedback.** Power profile coloured by zone with dashed zone-boundary and FTP
   lines, a per-block TSS estimate (intervals show per-set and total), and workout
   duration, kJ and TSS in the header.
@@ -48,7 +51,7 @@ server avoids stale-cache surprises.
 ## Developing
 
 When you change `app.js`, bump the version in the script tag in `index.html`
-(`app.js?v=7` → `v=8`). Browsers cache the script aggressively, and a cached copy
+(`app.js?v=8` → `v=9`); `style.css` and `workouts.js` are versioned the same way. Browsers cache the script aggressively, and a cached copy
 running against newer markup silently breaks event wiring.
 
 `JOURNAL.md` records what changed and why.

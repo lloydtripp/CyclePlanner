@@ -82,3 +82,11 @@
   ("confirm `.mrc` loads on the device"). README caveat updated from "not tested on real
   hardware" to confirmed. `.zwo` is a Zwift/TrainerRoad format and was not part of that
   device test.
+- Default branch is now `main` (switched by the user).
+- Added a **workout library** dialog: search, category filter, sort, and cards with an SVG power
+  preview, duration and TSS at the current FTP. Clicking loads the entry as normal editable blocks.
+  Data is in `workouts.js`, a script rather than JSON so it works from `file://`.
+- Library data: 46 workouts from cyclingintervals.com (user request), read from the site's JS
+  bundle. Every converted workout matches the site's own step expansion. Interval sets the site
+  ends without a final rest are stored as N-1 sets plus a closing work step. Titles, headline and
+  structure were taken; the site's prose descriptions were not. The site states no licence.

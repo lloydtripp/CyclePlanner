@@ -1181,6 +1181,101 @@
     }
   });
 
+  // ---------- workout library ----------
+  // Entries come from workouts.js (window.WORKOUT_LIBRARY), loaded by a script tag
+  // rather than fetch() so the menu also works when index.html is opened from disk.
+  // Entry: { name, category, description, blocks }, with powers in %FTP and
+  // blocks shaped like state.blocks but without ids.
+
+  const LIBRARY = window.WORKOUT_LIBRARY || [];
+  const libraryEl = document.getElementById("library");
+  const librarySearch = document.getElementById("library-search");
+  const libraryCategory = document.getElementById("library-category");
+  const librarySort = document.getElementById("library-sort");
+  const libraryList = document.getElementById("library-list");
+
+  // Fresh, editable blocks in the workout's current unit.
+  function libraryBlocks(entry) {
+    const copy = (b) => {
+      const out = { ...b, id: nextId() };
+      for (const key of ["power", "powerLow", "powerHigh"]) if (b[key] != null) out[key] = atPct(b[key]);
+      if (b.children) out.children = b.children.map(copy);
+      return out;
+    };
+    return entry.blocks.map(copy);
+  }
+
+  function previewSVG(blocks) {
+    const steps = expandSteps(blocks);
+    const total = steps.reduce((sum, st) => sum + st.duration, 0) || 1;
+    const top = Math.max(state.ftp * 1.3, ...steps.map((st) => Math.max(st.low, st.high)));
+    const y = (watts) => (100 - (watts / top) * 100).toFixed(2);
+    let t = 0;
+    const shapes = steps.map((st) => {
+      const x0 = ((t / total) * 100).toFixed(3);
+      t += st.duration;
+      const x1 = ((t / total) * 100).toFixed(3);
+      const color = zoneColor[zoneOf(pctOfFtp((st.low + st.high) / 2))];
+      return `<polygon points="${x0},100 ${x0},${y(st.low)} ${x1},${y(st.high)} ${x1},100" fill="${color}"/>`;
+    });
+    const ftpY = y(state.ftp);
+    return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${shapes.join("")}
+      <line x1="0" x2="100" y1="${ftpY}" y2="${ftpY}" class="library-ftp"/></svg>`;
+  }
+
+  function renderLibrary() {
+    const query = librarySearch.value.trim().toLowerCase();
+    const items = LIBRARY
+      .filter((e) => !libraryCategory.value || e.category === libraryCategory.value)
+      .filter((e) => `${e.name} ${e.category || ""} ${e.description || ""}`.toLowerCase().includes(query))
+      .map((entry) => {
+        const blocks = libraryBlocks(entry);
+        return { entry, blocks, duration: totalDuration(blocks), tss: estimateTSS(blocks, state.ftp).tss };
+      });
+    const key = librarySort.value;
+    items.sort((a, b) => (key === "name" ? a.entry.name.localeCompare(b.entry.name) : a[key] - b[key]));
+
+    libraryList.innerHTML = "";
+    if (!items.length) {
+      libraryList.textContent = LIBRARY.length ? "No workouts match." : "The library is empty.";
+      return;
+    }
+    for (const { entry, blocks, duration, tss } of items) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "library-card";
+      card.innerHTML = `${previewSVG(blocks)}
+        <strong>${xmlEscape(entry.name)}</strong>
+        <span class="library-stats">${fmtDur(duration)} · TSS ${Math.round(tss)}</span>
+        ${entry.description ? `<span class="library-desc">${xmlEscape(entry.description)}</span>` : ""}`;
+      card.addEventListener("click", () => loadFromLibrary(entry));
+      libraryList.appendChild(card);
+    }
+  }
+
+  function loadFromLibrary(entry) {
+    if (state.blocks.length && !confirm(`Replace the current workout with "${entry.name}"?`)) return;
+    state.blocks = libraryBlocks(entry);
+    // Full name, past the input's maxlength: some library names only differ after
+    // 15 characters. The .fit writer truncates to its own field size.
+    document.getElementById("wkt-name").value = entry.name;
+    libraryEl.close();
+    update();
+  }
+
+  for (const c of [...new Set(LIBRARY.map((e) => e.category).filter(Boolean))].sort()) {
+    libraryCategory.add(new Option(c, c));
+  }
+  librarySearch.addEventListener("input", renderLibrary);
+  libraryCategory.addEventListener("change", renderLibrary);
+  librarySort.addEventListener("change", renderLibrary);
+  document.getElementById("open-library").addEventListener("click", () => {
+    renderLibrary(); // previews and TSS follow the current FTP and weight
+    libraryEl.showModal();
+  });
+  document.getElementById("close-library").addEventListener("click", () => libraryEl.close());
+  libraryEl.addEventListener("click", (e) => { if (e.target === libraryEl) libraryEl.close(); });
+
   document.getElementById("export-fit").addEventListener("click", () => {
     if (!state.blocks.length) { alert("Add at least one block first."); return; }
     const name = (document.getElementById("wkt-name").value || "workout").replace(/[^\w\- ]+/g, "").trim() || "workout";
