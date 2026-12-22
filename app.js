@@ -1190,9 +1190,22 @@
   const LIBRARY = window.WORKOUT_LIBRARY || [];
   const libraryEl = document.getElementById("library");
   const librarySearch = document.getElementById("library-search");
-  const libraryCategory = document.getElementById("library-category");
+  const libraryFilters = document.getElementById("library-filters");
   const librarySort = document.getElementById("library-sort");
   const libraryList = document.getElementById("library-list");
+
+  // Filter buttons, matched on the start of an entry's category. Every category is
+  // covered by at least one button besides All.
+  const LIBRARY_FILTERS = [
+    { label: "All", categories: [""] },
+    { label: "Recovery", categories: ["Endurance – Recovery"] },
+    { label: "Endurance", categories: ["Endurance – Zone 2", "Endurance – LT1"] },
+    { label: "Zone 2", categories: ["Endurance – Zone 2"] },
+    { label: "Sustained Power", categories: ["Middle Intensity"] },
+    { label: "VO2 Max", categories: ["VO2"] },
+    { label: "Sprints", categories: ["Anaerobic"] },
+  ];
+  let libraryFilter = LIBRARY_FILTERS[0];
 
   // Fresh, editable blocks in the workout's current unit.
   function libraryBlocks(entry) {
@@ -1226,7 +1239,7 @@
   function renderLibrary() {
     const query = librarySearch.value.trim().toLowerCase();
     const items = LIBRARY
-      .filter((e) => !libraryCategory.value || e.category === libraryCategory.value)
+      .filter((e) => libraryFilter.categories.some((c) => (e.category || "").startsWith(c)))
       .filter((e) => `${e.name} ${e.category || ""} ${e.description || ""}`.toLowerCase().includes(query))
       .map((entry) => {
         const blocks = libraryBlocks(entry);
@@ -1259,22 +1272,51 @@
     // Full name, past the input's maxlength: some library names only differ after
     // 15 characters. The .fit writer truncates to its own field size.
     document.getElementById("wkt-name").value = entry.name;
-    libraryEl.close();
+    closeLibrary();
     update();
   }
 
-  for (const c of [...new Set(LIBRARY.map((e) => e.category).filter(Boolean))].sort()) {
-    libraryCategory.add(new Option(c, c));
+  for (const filter of LIBRARY_FILTERS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = filter.label;
+    btn.setAttribute("aria-pressed", String(filter === libraryFilter));
+    btn.addEventListener("click", () => {
+      libraryFilter = filter;
+      for (const other of libraryFilters.children) other.setAttribute("aria-pressed", String(other === btn));
+      renderLibrary();
+      libraryList.scrollTop = 0;
+    });
+    libraryFilters.appendChild(btn);
   }
-  librarySearch.addEventListener("input", renderLibrary);
-  libraryCategory.addEventListener("change", renderLibrary);
-  librarySort.addEventListener("change", renderLibrary);
-  document.getElementById("open-library").addEventListener("click", () => {
+
+  // The window grows out of the button that opened it and shrinks back into it, so
+  // it reads as coming from somewhere. The motion itself is CSS, keyed on .open.
+  function openLibrary(source) {
     renderLibrary(); // previews and TSS follow the current FTP and weight
     libraryEl.showModal();
-  });
-  document.getElementById("close-library").addEventListener("click", () => libraryEl.close());
-  libraryEl.addEventListener("click", (e) => { if (e.target === libraryEl) libraryEl.close(); });
+    const from = source.getBoundingClientRect();
+    const x = from.left + from.width / 2 - libraryEl.offsetLeft;
+    const y = from.top + from.height / 2 - libraryEl.offsetTop;
+    libraryEl.style.transformOrigin = `${x}px ${y}px`;
+    libraryEl.getBoundingClientRect(); // commit the start state so the transition runs
+    libraryEl.classList.add("open");
+  }
+
+  async function closeLibrary() {
+    if (!libraryEl.classList.contains("open")) return;
+    libraryEl.classList.remove("open");
+    await Promise.allSettled(libraryEl.getAnimations().map((a) => a.finished));
+    libraryEl.close();
+  }
+
+  librarySearch.addEventListener("input", renderLibrary);
+  librarySort.addEventListener("change", renderLibrary);
+  document.getElementById("open-library").addEventListener("click", (e) => openLibrary(e.currentTarget));
+  document.getElementById("close-library").addEventListener("click", closeLibrary);
+  libraryEl.addEventListener("click", (e) => { if (e.target === libraryEl) closeLibrary(); });
+  libraryEl.addEventListener("cancel", (e) => { e.preventDefault(); closeLibrary(); }); // Esc
+  libraryEl.addEventListener("close", () => libraryEl.classList.remove("open")); // if the browser forces it shut
 
   document.getElementById("export-fit").addEventListener("click", () => {
     if (!state.blocks.length) { alert("Add at least one block first."); return; }

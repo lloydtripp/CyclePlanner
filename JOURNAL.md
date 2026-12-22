@@ -90,3 +90,7 @@
   bundle. Every converted workout matches the site's own step expansion. Interval sets the site
   ends without a final rest are stored as N-1 sets plus a closing work step. Titles, headline and
   structure were taken; the site's prose descriptions were not. The site states no licence.
+- Library window now grows from the button that opened it (iOS-style deceleration, 450 ms in,
+  240 ms out, dimmed and blurred backdrop); reduced-motion users get a plain fade.
+- Library category dropdown replaced by filter buttons (`LIBRARY_FILTERS` in `app.js`). "Endurance"
+  is Zone 2 + LT1, "Sustained Power" is tempo/sweet spot/threshold, "Sprints" is all anaerobic work.
