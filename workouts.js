@@ -1,7 +1,64 @@
 /* Workout library data. Powers are % of FTP, durations are seconds.
    Entry: { name, category, description, blocks } — see "workout library" in app.js.
-   Workouts from https://cyclingintervals.com/ (retrieved 2026-12-22). */
+   Optional: unit "watts" for powers in watts, openEnded for tests ridden to failure,
+   and blocks may be a function of the rider's FTP. */
+
+// Ramp test after Zwift's: 1-minute steps from 100 W, +20 W each, ridden until failure.
+// https://zwiftinsider.com/new-ramp-test/
+// Steps stop at 160% of current FTP, which leaves room for a 20% higher result
+// (FTP = 75% of best minute). The easy 5 minutes either side are this app's choice.
+function rampTestBlocks(ftp) {
+  const START = 100, STEP = 20, TOP = 1.6 * ftp;
+  const easy = { type: "steady", duration: 300, power: Math.round(ftp * 0.5) };
+  const steps = [];
+  for (let power = START; ; power += STEP) {
+    steps.push({ type: "steady", duration: 60, power });
+    if (power >= TOP) break;
+  }
+  return [easy, ...steps, { ...easy }];
+}
+
 window.WORKOUT_LIBRARY = [
+  { name: "Ramp Test", category: "Test", unit: "watts", openEnded: true, blocks: rampTestBlocks,
+    description: "100 W, +20 W every minute until you can't continue. New FTP = 75% of your best 1-minute power." },
+
+  // Warm-ups follow published routines; ranges use their midpoint. "Easy" is 50% FTP
+  // and Garmin's sprints are 150% FTP, where the source gives no number.
+  // https://www.garmin.com/en-US/blog/fitness/cycling/the-right-way-to-warm-up-for-a-cycling-race/
+  { name: "Race Warm-Up", category: "Warm Up", description: "8 min climb from 75 to 110% FTP, then 3 x 7 sec sprints",
+    blocks: [
+      { type: "steady", duration: 300, power: 65 },
+      ...[75, 80, 85, 90, 95, 100, 105, 110].map((power) => ({ type: "steady", duration: 60, power })),
+      { type: "steady", duration: 120, power: 62.5 },
+      { type: "repeat", reps: 3, children: [
+        { type: "steady", duration: 7, power: 150, label: "Sprint" },
+        { type: "steady", duration: 53, power: 70, label: "Easy" }] },
+      { type: "steady", duration: 120, power: 62.5 }] },
+  // https://roadmancycling.com/blog/pre-race-warmup-protocol-cyclists
+  { name: "Openers Warm-Up", category: "Warm Up", description: "Steady build, then 3 x 20 sec openers @ 115% FTP",
+    blocks: [
+      { type: "steady", duration: 480, power: 52.5 },
+      { type: "steady", duration: 300, power: 72.5 },
+      { type: "repeat", reps: 2, children: [
+        { type: "steady", duration: 20, power: 115, label: "Opener" },
+        { type: "steady", duration: 60, power: 50, label: "Easy" }] },
+      { type: "steady", duration: 20, power: 115 },
+      { type: "steady", duration: 150, power: 50 }] },
+  // https://mywhoosh.com/warm-up-essentials-for-cycling-success-research-based-and-coach-approved-methods/
+  { name: "Progressive Warm-Up", category: "Warm Up", description: "Steps up to 100% FTP, then 4 x 15 sec surges @ 130% FTP",
+    blocks: [
+      { type: "steady", duration: 300, power: 50 },
+      { type: "steady", duration: 180, power: 60 },
+      { type: "steady", duration: 120, power: 77.5 },
+      { type: "steady", duration: 60, power: 87.5 },
+      { type: "steady", duration: 60, power: 100 },
+      { type: "steady", duration: 180, power: 50 },
+      { type: "repeat", reps: 4, children: [
+        { type: "steady", duration: 15, power: 130, label: "Surge" },
+        { type: "steady", duration: 60, power: 50, label: "Easy" }] },
+      { type: "steady", duration: 480, power: 50 }] },
+
+  // The rest are from https://cyclingintervals.com/ (retrieved 2026-12-22).
   {"name":"Aerobic Base Ride","category":"Endurance – Zone 2","description":"70 min @ Zone 2","blocks":[{"type":"warmup","duration":600,"powerLow":40,"powerHigh":60},{"type":"steady","duration":4200,"power":65},{"type":"cooldown","duration":600,"powerLow":60,"powerHigh":40}]},
   {"name":"Recovery Spin","category":"Endurance – Recovery","description":"40 min @ Zone 1","blocks":[{"type":"steady","duration":2400,"power":50}]},
   {"name":"Endurance with Cadence Drills","category":"Endurance – Zone 2","description":"6 x 3 min cadence spin-ups","blocks":[{"type":"warmup","duration":900,"powerLow":40,"powerHigh":60},{"type":"steady","duration":3240,"power":65},{"type":"cooldown","duration":360,"powerLow":60,"powerHigh":40}]},

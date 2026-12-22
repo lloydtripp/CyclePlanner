@@ -94,3 +94,7 @@
   240 ms out, dimmed and blurred backdrop); reduced-motion users get a plain fade.
 - Library category dropdown replaced by filter buttons (`LIBRARY_FILTERS` in `app.js`). "Endurance"
   is Zone 2 + LT1, "Sustained Power" is tempo/sweet spot/threshold, "Sprints" is all anaerobic work.
+- Library: added a ramp test (Zwift-style, 100 W +20 W/min, steps up to 160% of current FTP) and
+  three warm-ups (Garmin, Roadman, MyWhoosh). Steps were taken from search-result summaries, as the
+  source pages were not reachable from the session. Entries can now be in watts, open-ended, or a
+  function of FTP.

@@ -1184,8 +1184,8 @@
   // ---------- workout library ----------
   // Entries come from workouts.js (window.WORKOUT_LIBRARY), loaded by a script tag
   // rather than fetch() so the menu also works when index.html is opened from disk.
-  // Entry: { name, category, description, blocks }, with powers in %FTP and
-  // blocks shaped like state.blocks but without ids.
+  // Entry: { name, category, description, blocks }, with powers in %FTP (or entry.unit)
+  // and blocks shaped like state.blocks but without ids, or a function of FTP returning them.
 
   const LIBRARY = window.WORKOUT_LIBRARY || [];
   const libraryEl = document.getElementById("library");
@@ -1198,12 +1198,14 @@
   // covered by at least one button besides All.
   const LIBRARY_FILTERS = [
     { label: "All", categories: [""] },
+    { label: "Warm Up", categories: ["Warm Up"] },
     { label: "Recovery", categories: ["Endurance – Recovery"] },
     { label: "Endurance", categories: ["Endurance – Zone 2", "Endurance – LT1"] },
     { label: "Zone 2", categories: ["Endurance – Zone 2"] },
     { label: "Sustained Power", categories: ["Middle Intensity"] },
     { label: "VO2 Max", categories: ["VO2"] },
     { label: "Sprints", categories: ["Anaerobic"] },
+    { label: "Ramp Test", categories: ["Test"] },
   ];
   let libraryFilter = LIBRARY_FILTERS[0];
 
@@ -1211,11 +1213,12 @@
   function libraryBlocks(entry) {
     const copy = (b) => {
       const out = { ...b, id: nextId() };
-      for (const key of ["power", "powerLow", "powerHigh"]) if (b[key] != null) out[key] = atPct(b[key]);
+      for (const key of ["power", "powerLow", "powerHigh"]) if (b[key] != null) out[key] = fromWatts(toWatts(b[key], entry.unit || "pct"));
       if (b.children) out.children = b.children.map(copy);
       return out;
     };
-    return entry.blocks.map(copy);
+    const blocks = typeof entry.blocks === "function" ? entry.blocks(state.ftp) : entry.blocks;
+    return blocks.map(copy);
   }
 
   function previewSVG(blocks) {
@@ -1259,7 +1262,7 @@
       card.className = "library-card";
       card.innerHTML = `${previewSVG(blocks)}
         <strong>${xmlEscape(entry.name)}</strong>
-        <span class="library-stats">${fmtDur(duration)} · TSS ${Math.round(tss)}</span>
+        <span class="library-stats">${entry.openEnded ? "Up to " : ""}${fmtDur(duration)} · TSS ${Math.round(tss)}</span>
         ${entry.description ? `<span class="library-desc">${xmlEscape(entry.description)}</span>` : ""}`;
       card.addEventListener("click", () => loadFromLibrary(entry));
       libraryList.appendChild(card);
