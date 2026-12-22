@@ -354,10 +354,14 @@ button.icon { padding: 4px 8px; }
 .library-filters {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 10px 16px;
-  overflow-x: auto;
   border-bottom: 1px solid var(--border);
+}
+/* Phones: one sideways-scrolling row, so the filters don't push the list down. */
+@media (max-width: 600px) {
+  .library-filters { flex-wrap: nowrap; overflow-x: auto; }
 }
 .library-filters button {
   flex: none;

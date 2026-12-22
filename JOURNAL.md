@@ -98,3 +98,9 @@
   three warm-ups (Garmin, Roadman, MyWhoosh). Steps were taken from search-result summaries, as the
   source pages were not reachable from the session. Entries can now be in watts, open-ended, or a
   function of FTP.
+- Library filters regrouped so each workout sits in exactly one: Warm-ups, Recovery, Endurance,
+  Tempo & Sweet Spot, Threshold, VO2 Max, Sprints & Anaerobic, Tests.
+- Added a 1-hour FTP test (30 min warm-up, 60 min, cool-down). It must be ridden with ERG off:
+  ERG would hold the 100% target and the result would just repeat the current FTP. Ramp test now
+  opens with a 10 min Warm Up block and ends with a Cool Down.
+- Test workouts are listed last in the library, whatever the sort order.

@@ -6,22 +6,23 @@
 // Ramp test after Zwift's: 1-minute steps from 100 W, +20 W each, ridden until failure.
 // https://zwiftinsider.com/new-ramp-test/
 // Steps stop at 160% of current FTP, which leaves room for a 20% higher result
-// (FTP = 75% of best minute). The easy 5 minutes either side are this app's choice.
+// (FTP = 75% of best minute). The warm-up and cool-down are this app's choice.
 function rampTestBlocks(ftp) {
   const START = 100, STEP = 20, TOP = 1.6 * ftp;
-  const easy = { type: "steady", duration: 300, power: Math.round(ftp * 0.5) };
+  const pct = (p) => Math.round((p / 100) * ftp);
   const steps = [];
   for (let power = START; ; power += STEP) {
     steps.push({ type: "steady", duration: 60, power });
     if (power >= TOP) break;
   }
-  return [easy, ...steps, { ...easy }];
+  return [
+    { type: "warmup", duration: 600, powerLow: pct(40), powerHigh: pct(60) },
+    ...steps,
+    { type: "cooldown", duration: 300, powerLow: pct(50), powerHigh: pct(40) },
+  ];
 }
 
 window.WORKOUT_LIBRARY = [
-  { name: "Ramp Test", category: "Test", unit: "watts", openEnded: true, blocks: rampTestBlocks,
-    description: "100 W, +20 W every minute until you can't continue. New FTP = 75% of your best 1-minute power." },
-
   // Warm-ups follow published routines; ranges use their midpoint. "Easy" is 50% FTP
   // and Garmin's sprints are 150% FTP, where the source gives no number.
   // https://www.garmin.com/en-US/blog/fitness/cycling/the-right-way-to-warm-up-for-a-cycling-race/
@@ -58,7 +59,7 @@ window.WORKOUT_LIBRARY = [
         { type: "steady", duration: 60, power: 50, label: "Easy" }] },
       { type: "steady", duration: 480, power: 50 }] },
 
-  // The rest are from https://cyclingintervals.com/ (retrieved 2026-12-22).
+  // From https://cyclingintervals.com/ (retrieved 2026-12-22).
   {"name":"Aerobic Base Ride","category":"Endurance – Zone 2","description":"70 min @ Zone 2","blocks":[{"type":"warmup","duration":600,"powerLow":40,"powerHigh":60},{"type":"steady","duration":4200,"power":65},{"type":"cooldown","duration":600,"powerLow":60,"powerHigh":40}]},
   {"name":"Recovery Spin","category":"Endurance – Recovery","description":"40 min @ Zone 1","blocks":[{"type":"steady","duration":2400,"power":50}]},
   {"name":"Endurance with Cadence Drills","category":"Endurance – Zone 2","description":"6 x 3 min cadence spin-ups","blocks":[{"type":"warmup","duration":900,"powerLow":40,"powerHigh":60},{"type":"steady","duration":3240,"power":65},{"type":"cooldown","duration":360,"powerLow":60,"powerHigh":40}]},
@@ -105,4 +106,23 @@ window.WORKOUT_LIBRARY = [
   {"name":"Race-Winning Minutes","category":"Anaerobic Capacity – 1-min Efforts","description":"5 x 1 min @ 135% FTP","blocks":[{"type":"warmup","duration":960,"powerLow":40,"powerHigh":60},{"type":"repeat","reps":4,"children":[{"type":"steady","duration":60,"power":135,"label":"Work"},{"type":"steady","duration":240,"power":50,"label":"Rest"}]},{"type":"steady","duration":60,"power":135},{"type":"cooldown","duration":540,"powerLow":60,"powerHigh":40}]},
   {"name":"Maximal Minute Repeats","category":"Anaerobic Capacity – 1-min Efforts","description":"4 x 1 min max efforts","blocks":[{"type":"warmup","duration":900,"powerLow":40,"powerHigh":60},{"type":"repeat","reps":3,"children":[{"type":"steady","duration":60,"power":150,"label":"Work"},{"type":"steady","duration":1200,"power":50,"label":"Rest"}]},{"type":"steady","duration":60,"power":150},{"type":"cooldown","duration":600,"powerLow":60,"powerHigh":40}]},
   {"name":"Crit Repeatability 30/30s","category":"Anaerobic Capacity – Repeats","description":"3 x 5 min seated 30/30 max efforts","blocks":[{"type":"steady","duration":480,"power":50},{"type":"ramp","duration":300,"powerLow":65,"powerHigh":85},{"type":"steady","duration":300,"power":50},{"type":"steady","duration":30,"power":200},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":165},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":140},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":300,"power":50},{"type":"steady","duration":30,"power":200},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":165},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":140},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":300,"power":50},{"type":"steady","duration":30,"power":200},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":165},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":140},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":30,"power":50},{"type":"steady","duration":30,"power":135},{"type":"steady","duration":30,"power":50},{"type":"cooldown","duration":600,"powerLow":60,"powerHigh":40}]},
+
+  // Tests stay last.
+  { name: "Ramp Test", category: "Test", unit: "watts", openEnded: true, blocks: rampTestBlocks,
+    description: "100 W, +20 W every minute until you can't continue. New FTP = 75% of your best 1-minute power." },
+
+  // The hour's average power is FTP by definition. Warm-up after Allen & Coggan's FTP
+  // test (20 min easy, 3 x 1 min fast pedalling), without its 5 min all-out effort,
+  // which belongs to the 20-minute test. Warm-up powers are this app's choice.
+  // https://pmc.ncbi.nlm.nih.gov/articles/PMC8628883
+  { name: "1-Hour FTP Test", category: "Test",
+    description: "60 min all-out after a 30 min warm-up. New FTP = your average power for the hour. Ride it with ERG mode off; the 100% line is only a pacing guide.",
+    blocks: [
+      { type: "warmup", duration: 1200, powerLow: 45, powerHigh: 65 },
+      { type: "repeat", reps: 3, children: [
+        { type: "steady", duration: 60, power: 75, label: "100+ rpm" },
+        { type: "steady", duration: 60, power: 50, label: "Easy" }] },
+      { type: "steady", duration: 240, power: 50 },
+      { type: "steady", duration: 3600, power: 100 },
+      { type: "cooldown", duration: 600, powerLow: 55, powerHigh: 40 }] },
 ];

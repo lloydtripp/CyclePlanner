@@ -1194,18 +1194,18 @@
   const librarySort = document.getElementById("library-sort");
   const libraryList = document.getElementById("library-list");
 
-  // Filter buttons, matched on the start of an entry's category. Every category is
-  // covered by at least one button besides All.
+  // Filter buttons, matched on the start of an entry's category. Apart from All, each
+  // category belongs to exactly one button.
   const LIBRARY_FILTERS = [
     { label: "All", categories: [""] },
-    { label: "Warm Up", categories: ["Warm Up"] },
+    { label: "Warm-ups", categories: ["Warm Up"] },
     { label: "Recovery", categories: ["Endurance – Recovery"] },
     { label: "Endurance", categories: ["Endurance – Zone 2", "Endurance – LT1"] },
-    { label: "Zone 2", categories: ["Endurance – Zone 2"] },
-    { label: "Sustained Power", categories: ["Middle Intensity"] },
+    { label: "Tempo & Sweet Spot", categories: ["Middle Intensity – Tempo", "Middle Intensity – Sweet Spot"] },
+    { label: "Threshold", categories: ["Middle Intensity – Threshold"] },
     { label: "VO2 Max", categories: ["VO2"] },
-    { label: "Sprints", categories: ["Anaerobic"] },
-    { label: "Ramp Test", categories: ["Test"] },
+    { label: "Sprints & Anaerobic", categories: ["Anaerobic"] },
+    { label: "Tests", categories: ["Test"] },
   ];
   let libraryFilter = LIBRARY_FILTERS[0];
 
@@ -1249,7 +1249,9 @@
         return { entry, blocks, duration: totalDuration(blocks), tss: estimateTSS(blocks, state.ftp).tss };
       });
     const key = librarySort.value;
-    items.sort((a, b) => (key === "name" ? a.entry.name.localeCompare(b.entry.name) : a[key] - b[key]));
+    const isTest = (item) => item.entry.category === "Test";
+    items.sort((a, b) => isTest(a) - isTest(b) || // tests go last in every sort order
+      (key === "name" ? a.entry.name.localeCompare(b.entry.name) : a[key] - b[key]));
 
     libraryList.innerHTML = "";
     if (!items.length) {
