@@ -106,3 +106,4 @@
 - Test workouts are listed last in the library, whatever the sort order.
 - Each FTP test now comes in two versions, alone and with a warm-up (four test entries).
 - Added 40 and 60 min Recovery Waves (alternating 40% and 50% FTP, all Zone 1); our own design.
+- Library cards show total time as hh:mm, rounded to the minute. The builder keeps mm:ss.

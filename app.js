@@ -80,6 +80,12 @@
     return `${m}:${String(s).padStart(2, "0")}`;
   }
 
+  // hh:mm, rounded to the nearest minute.
+  function fmtHM(sec) {
+    const min = Math.round(sec / 60);
+    return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  }
+
   function parseDur(str, fallback) {
     if (!str) return fallback;
     str = str.trim();
@@ -1264,7 +1270,7 @@
       card.className = "library-card";
       card.innerHTML = `${previewSVG(blocks)}
         <strong>${xmlEscape(entry.name)}</strong>
-        <span class="library-stats">${entry.openEnded ? "Up to " : ""}${fmtDur(duration)} · TSS ${Math.round(tss)}</span>
+        <span class="library-stats">${entry.openEnded ? "Up to " : ""}${fmtHM(duration)} · TSS ${Math.round(tss)}</span>
         ${entry.description ? `<span class="library-desc">${xmlEscape(entry.description)}</span>` : ""}`;
       card.addEventListener("click", () => loadFromLibrary(entry));
       libraryList.appendChild(card);
