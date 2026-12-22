@@ -1,0 +1,54 @@
+# Cycling Workout Builder
+
+Build structured indoor-trainer workouts in the browser and export them for a
+Wahoo ELEMNT, Zwift, TrainerRoad or anything else that reads a common workout format.
+
+**Live: https://lloydtripp.github.io/CyclePlanner/**
+
+No build step, no server, no dependencies — three static files.
+
+## What it does
+
+- **Drag-and-drop builder.** Warm Up, Steady, Ramp, Interval (reps/sets with editable
+  work/rest steps), Free Ride and Cool Down blocks. Drop a block anywhere in the
+  timeline and reorder by dragging.
+- **Targets stay pinned to their unit.** Pick **% FTP**, **Watts** or **W/kg** under
+  *Set power in*; values are stored in that unit, so changing your FTP or body weight
+  rescales the whole ride instead of leaving it frozen at the watts it first worked out to.
+- **Live feedback.** Power profile coloured by zone with dashed zone-boundary and FTP
+  lines, a per-block TSS estimate (intervals show per-set and total), and workout
+  duration, kJ and TSS in the header.
+- **Zone key** listing each zone's %FTP and watt range for your current FTP.
+
+## Import and export
+
+| Format | Export | Import | Notes |
+| --- | --- | --- | --- |
+| `.mrc` | yes | yes | Primary ELEMNT format. A flat power curve, so imported intervals come back unrolled. |
+| `.zwo` | yes | yes | Zwift / TrainerRoad. Keeps interval sets. |
+| `.fit` | yes | yes | Structured workout files only, not recorded rides. Keeps interval sets. |
+| `.erg` | no | yes | Read like `.mrc`, but in watts. |
+
+To get a workout onto a Wahoo ELEMNT: export `.mrc`, copy it over USB into
+`USB storage\plans` (create the folder if it isn't there), then sync planned workouts
+on the device.
+
+> The export formats have been round-trip tested against this app, but **not** on real
+> ELEMNT hardware.
+
+## Running locally
+
+```
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000`. Opening `index.html` directly works too, but a
+server avoids stale-cache surprises.
+
+## Developing
+
+When you change `app.js`, bump the version in the script tag in `index.html`
+(`app.js?v=7` → `v=8`). Browsers cache the script aggressively, and a cached copy
+running against newer markup silently breaks event wiring.
+
+`JOURNAL.md` records what changed and why.
