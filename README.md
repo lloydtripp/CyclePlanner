@@ -56,7 +56,7 @@ server avoids stale-cache surprises.
 ## Developing
 
 When you change `app.js`, bump the version in the script tag in `index.html`
-(`app.js?v=12` → `v=13`); `style.css` and `workouts.js` are versioned the same way. Browsers cache the script aggressively, and a cached copy
+(`app.js?v=13` → `v=14`); `style.css` and `workouts.js` are versioned the same way. Browsers cache the script aggressively, and a cached copy
 running against newer markup silently breaks event wiring.
 
 `JOURNAL.md` records what changed and why.

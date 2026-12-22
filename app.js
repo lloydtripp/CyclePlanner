@@ -206,7 +206,7 @@
     const { tss, kj } = estimateTSS(state.blocks, state.ftp);
     const dur = totalDuration(state.blocks);
     summaryEl.innerHTML = `
-      <span>Duration <b>${fmtDur(dur)}</b></span>
+      <span>Duration <b>${fmtHM(dur)}</b></span>
       <span>Est. Work <b>${Math.round(kj)} kJ</b></span>
       <span>Est. TSS <b>${Math.round(tss)}</b></span>
     `;
